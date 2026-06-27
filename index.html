@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ตารางออกหน่วย — ธัญพรกายภาพบำบัด</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun',sans-serif;background:#f0ede8;color:#1a1a1a;min-height:100vh}
+
+.page{max-width:980px;margin:0 auto;padding:32px 20px}
+
+.page-label{font-size:13px;color:#7a7a6a;margin-bottom:6px;letter-spacing:.03em}
+.page-title{font-size:36px;font-weight:700;color:#1a3a2a;margin-bottom:8px;line-height:1.2}
+.page-desc{font-size:14px;color:#6a6a5a;margin-bottom:20px;line-height:1.6}
+
+.notice{
+  background:#eaf4ec;border:1px solid #b2d8b8;border-radius:10px;
+  padding:14px 18px;margin-bottom:28px;font-size:13px;color:#2d5a35;
+  display:flex;gap:10px;align-items:flex-start;line-height:1.6
+}
+.notice-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px}
+@media(max-width:680px){.main-grid{grid-template-columns:1fr}}
+
+.panel{background:#fff;border-radius:14px;padding:24px;border:1px solid #e0ddd8}
+.panel-title{font-size:15px;font-weight:600;color:#1a3a2a;margin-bottom:18px}
+
+.who-box{
+  display:flex;align-items:center;gap:12px;
+  background:#f5f3ef;border-radius:10px;padding:12px 16px;margin-bottom:16px
+}
+.avatar{
+  width:38px;height:38px;border-radius:50%;
+  background:#1a3a2a;color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;flex-shrink:0
+}
+.who-info{flex:1}
+.who-label{font-size:11px;color:#999;margin-bottom:2px}
+.who-name{font-size:15px;font-weight:600;color:#1a3a2a}
+.who-change{font-size:13px;color:#3a7a4a;cursor:pointer;text-decoration:underline;white-space:nowrap}
+.who-change:hover{color:#1a5a2a}
+
+.flabel{font-size:13px;color:#555;display:block;margin-bottom:6px;font-weight:500}
+
+.ac-wrap{position:relative}
+.ac-drop{
+  display:none;position:absolute;top:100%;left:0;right:0;z-index:50;
+  background:#fff;border:1.5px solid #3a7a4a;border-top:none;
+  border-radius:0 0 8px 8px;max-height:200px;overflow-y:auto
+}
+.ac-drop.show{display:block}
+.ac-item{
+  padding:9px 13px;font-size:14px;font-family:'Sarabun',sans-serif;
+  cursor:pointer;color:#1a1a1a;border-bottom:0.5px solid #f0ede8
+}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.hi{background:#eaf4ec;color:#1a3a2a}
+.ac-item .ac-sub{font-size:11px;color:#aaa;margin-top:1px}
+
+input[type=text],input[type=date],select{
+  width:100%;border:1.5px solid #e0ddd8;border-radius:8px;
+  padding:10px 13px;font-family:'Sarabun',sans-serif;font-size:15px;
+  color:#1a1a1a;background:#faf9f7;transition:border-color .15s
+}
+input:focus,select:focus{outline:none;border-color:#3a7a4a;background:#fff}
+.field{margin-bottom:14px}
+
+.disease-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.dcard{
+  border:1.5px solid #e0ddd8;border-radius:10px;padding:11px 13px;
+  cursor:pointer;transition:all .15s;background:#faf9f7
+}
+.dcard:hover{border-color:#3a7a4a;background:#f0f8f2}
+.dcard.on{border-color:#1a3a2a;background:#eaf4ec}
+.dcard .dt{font-size:13px;font-weight:600;color:#1a1a1a}
+.dcard.on .dt{color:#1a3a2a}
+.dcard .ds{font-size:11px;color:#999;margin-top:3px}
+
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tag{
+  padding:5px 12px;border-radius:20px;font-size:13px;cursor:pointer;
+  border:1px solid #ddd;background:#f5f3ef;color:#555;transition:all .15s
+}
+.tag:hover{border-color:#3a7a4a;color:#1a3a2a}
+.tag.on{background:#1a3a2a;border-color:#1a3a2a;color:#fff}
+
+.btn-submit{
+  width:100%;padding:13px;border-radius:10px;border:none;
+  background:#1a3a2a;color:#fff;font-family:'Sarabun',sans-serif;
+  font-size:16px;font-weight:600;cursor:pointer;transition:background .15s;
+  display:flex;align-items:center;justify-content:center;gap:8px
+}
+.btn-submit:hover{background:#2a5a3a}
+.btn-submit:disabled{background:#aaa;cursor:not-allowed}
+
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:#1a3a2a;color:#fff;padding:12px 24px;border-radius:10px;
+  font-size:14px;font-weight:500;opacity:0;transition:opacity .3s;
+  pointer-events:none;white-space:nowrap;z-index:999
+}
+.toast.show{opacity:1}
+.toast.err{background:#b91c1c}
+
+/* ===== LIST SECTION ===== */
+.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.list-title{font-size:16px;font-weight:600;color:#1a3a2a}
+.btn-refresh{
+  padding:7px 16px;border-radius:8px;border:1.5px solid #3a7a4a;
+  background:#fff;color:#3a7a4a;cursor:pointer;font-family:'Sarabun',sans-serif;
+  font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px
+}
+.btn-refresh:hover{background:#eaf4ec}
+
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px}
+.stat{background:#faf9f7;border:1px solid #e0ddd8;border-radius:10px;padding:12px;text-align:center}
+.stat .n{font-size:24px;font-weight:700;color:#1a3a2a}
+.stat .l{font-size:11px;color:#888;margin-top:2px}
+
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filter-row select,.filter-row input{flex:1;min-width:120px;font-size:13px;padding:8px 10px}
+
+.tbl-wrap{border:1px solid #e0ddd8;border-radius:10px;overflow:hidden;background:#fff}
+.tbl-head{display:grid;grid-template-columns:1fr 140px 170px;background:#f5f3ef;border-bottom:1px solid #e0ddd8}
+.tbl-head .c{padding:9px 13px;font-size:12px;font-weight:600;color:#888}
+.tbl-row{display:grid;grid-template-columns:1fr 140px 170px;border-bottom:0.5px solid #eee}
+.tbl-row:last-child{border-bottom:none}
+.tbl-row:hover{background:#faf9f7}
+.tbl-row .c{padding:10px 13px;font-size:13px;vertical-align:middle}
+.name{font-weight:500;color:#1a1a1a}
+.sub{font-size:11px;color:#888;margin-top:2px}
+
+.bdg{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.bdg-stroke{background:#e8edf7;color:#1a3a6e}
+.bdg-brain{background:#f3eefe;color:#5e35b1}
+.bdg-spine{background:#fdf3e3;color:#b45309}
+.bdg-hip{background:#e3f5ee;color:#1b6e4a}
+
+.empty{padding:32px;text-align:center;color:#bbb;font-size:14px}
+.loading{padding:24px;text-align:center;color:#aaa;font-size:13px}
+
+/* ===== SELECT NAME MODAL ===== */
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);
+  z-index:200;align-items:center;justify-content:center
+}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:16px;padding:24px;width:340px;max-width:90vw}
+.modal h3{font-size:16px;font-weight:600;color:#1a3a2a;margin-bottom:16px}
+.name-list{display:flex;flex-direction:column;gap:8px}
+.name-opt{
+  padding:11px 14px;border-radius:8px;border:1.5px solid #e0ddd8;
+  cursor:pointer;font-size:14px;font-family:'Sarabun',sans-serif;
+  background:#faf9f7;text-align:left;transition:all .15s
+}
+.name-opt:hover{border-color:#3a7a4a;background:#eaf4ec;color:#1a3a2a}
+
+@media print{
+  .notice,.btn-submit,.btn-refresh,.filter-row,.overlay,.toast{display:none!important}
+  body{background:#fff}
+  .panel{box-shadow:none;border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h3>เลือกชื่อของคุณ</h3>
+    <div class="name-list" id="name-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="page">
+  <div class="page-label">คลินิกกายภาพบำบัดเคลื่อนที่</div>
+  <div class="page-title">ตารางออกหน่วย</div>
+  <div class="page-desc">เลือกชื่อของคุณ แล้วพิมพ์ชื่อคนไข้และเลือกกลุ่มโรค — ข้อมูลจะถูกบันทึกลง Google Sheets อัตโนมัติ</div>
+
+  <div class="notice">
+    <span class="notice-icon">⚡</span>
+    <span>ทุกครั้งที่กดบันทึก ข้อมูลจะถูกส่งไปเก็บใน Google Sheets อัตโนมัติ สามารถดูย้อนหลังได้ตลอดเวลาที่แถบ "ข้อมูลย้อนหลัง" ด้านล่าง</span>
+  </div>
+
+  <div class="main-grid">
+    <!-- FORM -->
+    <div class="panel">
+      <div class="panel-title">ลงชื่อออกหน่วย</div>
+
+      <div class="who-box">
+        <div class="avatar" id="avatar">?</div>
+        <div class="who-info">
+          <div class="who-label">ลงชื่อออกหน่วยโดย</div>
+          <div class="who-name" id="who-name">กรุณาเลือกชื่อ</div>
+        </div>
+        <span class="who-change" onclick="openModal()">เปลี่ยนชื่อ</span>
+      </div>
+
+      <div class="field">
+        <label class="flabel">ชื่อคนไข้ *</label>
+        <div class="ac-wrap">
+          <input type="text" id="f-name" placeholder="พิมพ์ชื่อคนไข้" autocomplete="off" oninput="acInput()" onkeydown="acKey(event)" onfocus="acInput()" onblur="setTimeout(acHide,200)">
+          <div class="ac-drop" id="ac-drop"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="flabel">วันที่ออกหน่วย *</label>
+        <input type="date" id="f-date">
+      </div>
+
+      <div class="field">
+        <label class="flabel" style="margin-bottom:10px">กลุ่มโรค *</label>
+        <div class="disease-grid">
+          <div class="dcard" data-key="stroke" onclick="pickD(this)">
+            <div class="dt">โรคหลอดเลือดสมอง</div>
+            <div class="ds">อัมพฤกษ์ · อัมพาต</div>
+          </div>
+          <div class="dcard" data-key="brain" onclick="pickD(this)">
+            <div class="dt">สมองได้รับบาดเจ็บ</div>
+            <div class="ds">TBI · สมองกระทบกระเทือน</div>
+          </div>
+          <div class="dcard" data-key="spine" onclick="pickD(this)">
+            <div class="dt">ไขสันหลังบาดเจ็บ</div>
+            <div class="ds">SCI · อัมพาตท่อนล่าง</div>
+          </div>
+          <div class="dcard" data-key="hip" onclick="pickD(this)">
+            <div class="dt">กระดูกสะโพกหัก</div>
+            <div class="ds">หลังอุบัติเหตุ · หลังผ่าตัด</div>
+          </div>
+        </div>
+
+        <div id="tags-wrap" style="display:none">
+          <label class="flabel" style="margin-bottom:8px">การวินิจฉัย *</label>
+          <div class="tags" id="tags-row"></div>
+        </div>
+      </div>
+
+      <button class="btn-submit" id="btn-save" onclick="save()">
+        <span>⚡</span> บันทึกข้อมูล
+      </button>
+    </div>
+
+    <!-- RIGHT INFO PANEL -->
+    <div class="panel">
+      <div class="panel-title">พื้นที่รับผิดชอบ</div>
+      <div style="font-size:13px;color:#666;line-height:2">
+        <div>📍 <strong>ราษีไศล</strong> — นางธัญพร ใยดี, นายนครินทร์ แก้วบุตรดี</div>
+        <div>📍 <strong>ขุนหาญ</strong> — น.ส. ยุภาพร สิงคร</div>
+        <div>📍 <strong>กันทรลักษ์</strong> — นายณรงค์กรณ์ หล้าดวงดี, นางสาวปิยะธิดา สุรนารถ, นางจุณธิดา โคลงฉันท์</div>
+        <div>📍 <strong>ห้วยทับทัน</strong> — น.ส. นุชราภรณ์ สุโพนอก</div>
+      </div>
+      <div style="margin-top:20px;border-top:1px solid #eee;padding-top:16px">
+        <div class="panel-title" style="margin-bottom:10px">กลุ่มโรค</div>
+        <div style="font-size:13px;line-height:2.1;color:#555">
+          <span class="bdg bdg-stroke">หลอดเลือดสมอง</span> อัมพฤกษ์ อัมพาต Stroke<br>
+          <span class="bdg bdg-brain">สมองบาดเจ็บ</span> TBI สมองกระทบกระเทือน<br>
+          <span class="bdg bdg-spine">ไขสันหลังบาดเจ็บ</span> SCI Paraplegia<br>
+          <span class="bdg bdg-hip">กระดูกสะโพกหัก</span> หลังผ่าตัด หลังอุบัติเหตุ
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div class="panel">
+    <div class="list-header">
+      <div class="list-title">ข้อมูลย้อนหลัง</div>
+      <button class="btn-refresh" onclick="loadList()">↻ โหลดใหม่</button>
+    </div>
+
+    <div class="stat-row" id="stats">
+      <div class="stat"><div class="n">—</div><div class="l">ทั้งหมด</div></div>
+    </div>
+
+    <div class="filter-row">
+      <select id="fl-pt" onchange="applyFilter()">
+        <option value="">ทุกคน</option>
+        <option>นางธัญพร ใยดี</option>
+        <option>น.ส. ยุภาพร สิงคร</option>
+        <option>นายณรงค์กรณ์ หล้าดวงดี</option>
+        <option>นางสาวปิยะธิดา สุรนารถ</option>
+        <option>นางจุณธิดา โคลงฉันท์</option>
+        <option>น.ส. นุชราภรณ์ สุโพนอก</option>
+        <option>นายนครินทร์ แก้วบุตรดี</option>
+      </select>
+      <select id="fl-d" onchange="applyFilter()">
+        <option value="">ทุกกลุ่มโรค</option>
+        <option value="stroke">หลอดเลือดสมอง</option>
+        <option value="brain">สมองบาดเจ็บ</option>
+        <option value="spine">ไขสันหลังบาดเจ็บ</option>
+        <option value="hip">กระดูกสะโพกหัก</option>
+      </select>
+      <input type="text" id="fl-name" placeholder="ค้นชื่อผู้ป่วย..." oninput="applyFilter()" style="font-size:13px;padding:8px 10px">
+    </div>
+
+    <div class="tbl-wrap">
+      <div class="tbl-head">
+        <div class="c">ชื่อ-นามสกุล</div>
+        <div class="c">กลุ่มโรค / วินิจฉัย</div>
+        <div class="c">นักกายภาพ / วันที่</div>
+      </div>
+      <div id="list-body"><div class="loading">กำลังโหลดข้อมูล...</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbyjeHqsNt_7muCT4m48xgvUBPms_hH9OvEjKGUKBDxWHywix3QTgutmckDwG3hYchU3tQ/exec';
+
+const PTS = [
+  'นางธัญพร ใยดี','น.ส. ยุภาพร สิงคร','นายณรงค์กรณ์ หล้าดวงดี',
+  'นางสาวปิยะธิดา สุรนารถ','นางจุณธิดา โคลงฉันท์',
+  'น.ส. นุชราภรณ์ สุโพนอก','นายนครินทร์ แก้วบุตรดี'
+];
+const DX = {
+  stroke:['อัมพฤกษ์','อัมพาต','Hemiplegia','Hemiparesis','Aphasia','Stroke ischemic','Stroke hemorrhagic'],
+  brain: ['TBI','สมองกระทบกระเทือน','สมองฟกช้ำ','Diffuse Axonal Injury'],
+  spine: ['Paraplegia','Tetraplegia','Incomplete SCI','Complete SCI'],
+  hip:   ['กระดูกสะโพกหัก','หลังผ่าตัดเปลี่ยนข้อสะโพก','ORIF สะโพก','Hip fracture']
+};
+const DL = {stroke:'หลอดเลือดสมอง',brain:'สมองบาดเจ็บ',spine:'ไขสันหลังบาดเจ็บ',hip:'กระดูกสะโพกหัก'};
+const DC = {stroke:'bdg-stroke',brain:'bdg-brain',spine:'bdg-spine',hip:'bdg-hip'};
+
+let curPt = localStorage.getItem('tp_pt') || '';
+let curD = '', curTag = '', allRows = [];
+
+function initName() {
+  if (curPt) setPt(curPt);
+  const nl = document.getElementById('name-list');
+  nl.innerHTML = PTS.map(p =>
+    `<button class="name-opt" onclick="setPt('${p}')">${p}</button>`
+  ).join('');
+}
+
+function setPt(name) {
+  curPt = name;
+  localStorage.setItem('tp_pt', name);
+  document.getElementById('who-name').textContent = name;
+  const initials = name.replace(/^(นาง|นาย|น\.ส\.|นางสาว)\s*/,'').slice(0,2);
+  document.getElementById('avatar').textContent = initials;
+  closeModal();
+}
+
+function openModal() { document.getElementById('modal').classList.add('show'); }
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+document.getElementById('modal').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+
+function pickD(el) {
+  document.querySelectorAll('.dcard').forEach(c => c.classList.remove('on'));
+  el.classList.add('on'); curD = el.dataset.key; curTag = '';
+  document.getElementById('tags-wrap').style.display = 'block';
+  document.getElementById('tags-row').innerHTML =
+    DX[curD].map(t => `<span class="tag" onclick="pickTag(this,'${t}')">${t}</span>`).join('');
+}
+
+function pickTag(el, t) {
+  document.querySelectorAll('.tag').forEach(e => e.classList.remove('on'));
+  el.classList.add('on'); curTag = t;
+}
+
+function toast(msg, err=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (err ? ' err' : '');
+  setTimeout(() => el.className = 'toast', 3000);
+}
+
+async function save() {
+  const name = document.getElementById('f-name').value.trim();
+  const date = document.getElementById('f-date').value;
+  if (!curPt) { toast('กรุณาเลือกชื่อของคุณก่อน', true); return; }
+  if (!name)  { toast('กรุณาพิมพ์ชื่อคนไข้', true); return; }
+  if (!date)  { toast('กรุณาเลือกวันที่', true); return; }
+  if (!curD)  { toast('กรุณาเลือกกลุ่มโรค', true); return; }
+  if (!curTag){ toast('กรุณาเลือกการวินิจฉัย', true); return; }
+
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true; btn.innerHTML = '<span>⏳</span> กำลังบันทึก...';
+
+  const payload = {
+    id: Date.now().toString(),
+    date: date,
+    pt: curPt,
+    name: name,
+    disease: DL[curD],
+    dx: curTag
+  };
+
+  try {
+    await fetch(API, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    toast('✓ บันทึก ' + name + ' เรียบร้อยแล้ว');
+    savePatientName(name);
+    document.getElementById('f-name').value = '';
+    document.querySelectorAll('.dcard').forEach(c => c.classList.remove('on'));
+    document.getElementById('tags-wrap').style.display = 'none';
+    curD = ''; curTag = '';
+    setTimeout(() => loadList(), 1500);
+  } catch(e) {
+    toast('เกิดข้อผิดพลาด กรุณาลองใหม่', true);
+  }
+  btn.disabled = false; btn.innerHTML = '<span>⚡</span> บันทึกข้อมูล';
+}
+
+async function loadList() {
+  document.getElementById('list-body').innerHTML = '<div class="loading">กำลังโหลด...</div>';
+  try {
+    const res = await fetch(API + '?t=' + Date.now());
+    const data = await res.json();
+    allRows = data.rows || [];
+    renderStats();
+    applyFilter();
+  } catch(e) {
+    document.getElementById('list-body').innerHTML = '<div class="empty">ไม่สามารถโหลดข้อมูลได้ กรุณากดโหลดใหม่</div>';
+  }
+}
+
+function renderStats() {
+  const dc = {stroke:0,brain:0,spine:0,hip:0};
+  const dlRev = {};
+  Object.entries(DL).forEach(([k,v]) => dlRev[v]=k);
+  allRows.forEach(r => {
+    const key = dlRev[r['กลุ่มโรค']];
+    if(key) dc[key]++;
+  });
+  document.getElementById('stats').innerHTML =
+    `<div class="stat"><div class="n">${allRows.length}</div><div class="l">ทั้งหมด</div></div>` +
+    Object.entries(dc).map(([k,v]) =>
+      `<div class="stat"><div class="n">${v}</div><div class="l">${DL[k]}</div></div>`
+    ).join('');
+}
+
+function applyFilter() {
+  const fP = document.getElementById('fl-pt').value;
+  const fD = document.getElementById('fl-d').value;
+  const fN = document.getElementById('fl-name').value.trim().toLowerCase();
+  const dlRev = {};
+  Object.entries(DL).forEach(([k,v]) => dlRev[v]=k);
+
+  const f = allRows.filter(r =>
+    (!fP || r['นักกายภาพ'] === fP) &&
+    (!fD || dlRev[r['กลุ่มโรค']] === fD) &&
+    (!fN || (r['ชื่อ-นามสกุล']||'').toLowerCase().includes(fN))
+  );
+
+  const el = document.getElementById('list-body');
+  if (!f.length) { el.innerHTML = '<div class="empty">ไม่มีข้อมูลที่ตรงเงื่อนไข</div>'; return; }
+
+  el.innerHTML = f.map(r => {
+    const dkey = dlRev[r['กลุ่มโรค']] || 'stroke';
+    const thDate = r['วันที่บันทึก'] ? new Date(r['วันที่บันทึก']).toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'}) : '—';
+    return `<div class="tbl-row">
+      <div class="c"><div class="name">${r['ชื่อ-นามสกุล']||'—'}</div></div>
+      <div class="c">
+        <span class="bdg ${DC[dkey]}">${r['กลุ่มโรค']||'—'}</span>
+        <div class="sub">${r['การวินิจฉัย']||''}</div>
+      </div>
+      <div class="c">
+        <div>${r['นักกายภาพ']||'—'}</div>
+        <div class="sub">${thDate}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== AUTOCOMPLETE =====
+let acHiIdx = -1;
+
+function getPatientNames() {
+  try { return JSON.parse(localStorage.getItem('tp_patients') || '[]'); }
+  catch { return []; }
+}
+
+function savePatientName(name) {
+  let names = getPatientNames();
+  names = [name, ...names.filter(n => n !== name)].slice(0, 50);
+  localStorage.setItem('tp_patients', JSON.stringify(names));
+}
+
+function acInput() {
+  const val = document.getElementById('f-name').value.trim().toLowerCase();
+  const names = getPatientNames();
+  const matches = val
+    ? names.filter(n => n.toLowerCase().includes(val))
+    : names.slice(0, 8);
+  renderAc(matches);
+}
+
+function renderAc(matches) {
+  const drop = document.getElementById('ac-drop');
+  if (!matches.length) { drop.classList.remove('show'); return; }
+  acHiIdx = -1;
+  drop.innerHTML = matches.map((n,i) =>
+    `<div class="ac-item" data-i="${i}" onmousedown="acPick('${n.replace(/'/g,"\'")}')">
+      ${n}
+    </div>`
+  ).join('');
+  drop.classList.add('show');
+}
+
+function acPick(name) {
+  document.getElementById('f-name').value = name;
+  acHide();
+}
+
+function acHide() {
+  document.getElementById('ac-drop').classList.remove('show');
+  acHiIdx = -1;
+}
+
+function acKey(e) {
+  const drop = document.getElementById('ac-drop');
+  const items = drop.querySelectorAll('.ac-item');
+  if (!drop.classList.contains('show') || !items.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    acHiIdx = Math.min(acHiIdx + 1, items.length - 1);
+    items.forEach((el,i) => el.classList.toggle('hi', i === acHiIdx));
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    acHiIdx = Math.max(acHiIdx - 1, 0);
+    items.forEach((el,i) => el.classList.toggle('hi', i === acHiIdx));
+  } else if (e.key === 'Enter' && acHiIdx >= 0) {
+    e.preventDefault();
+    acPick(items[acHiIdx].textContent.trim());
+  } else if (e.key === 'Escape') {
+    acHide();
+  }
+}
+
+document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+initName();
+loadList();
+</script>
+</body>
+</html>
